@@ -293,6 +293,7 @@ Java_sun_nio_fs_UnixNativeDispatcher_flistxattr(JNIEnv* env, jclass clazz,
 
     ssize_t bytes_read = extattr_list_fd(fd, EXTATTR_NAMESPACE_USER, bsd_list, (size_t)size);
     if (bytes_read == (ssize_t)-1) {
+        free(bsd_list);
         throwUnixException(env, errno);
     }
 
