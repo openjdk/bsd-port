@@ -32,7 +32,7 @@
 #include "jni_util.h"
 #include "awt.h"
 
-#if !defined(_AIX) && !defined(_BSDONLY_SOURCE)
+#ifndef _AIX
 #include "screencast_pipewire.h"
 #include "java_awt_event_KeyEvent.h"
 

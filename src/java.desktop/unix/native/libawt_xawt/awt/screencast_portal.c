@@ -28,7 +28,7 @@
 
 #include "java_awt_event_InputEvent.h"
 
-#if !defined(_AIX) && !defined(_BSDONLY_SOURCE)
+#ifndef _AIX
 #include "screencast_pipewire.h"
 
 #include "screencast_portal.h"
