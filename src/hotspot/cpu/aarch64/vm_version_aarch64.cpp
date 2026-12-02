@@ -111,7 +111,7 @@ static void install_atomic_entry_points() {
     return;
   }
 
-#if defined (LINUX) && !defined (__ARM_FEATURE_ATOMICS)
+#if (defined (LINUX) || defined (_BSDONLY_SOURCE)) && !defined (__ARM_FEATURE_ATOMICS)
   ptrdiff_t count = aarch64_atomic_ops_end - aarch64_atomic_ops;
   for (ptrdiff_t i = 0; i < count; i++) {
     AtomicAccess::store(&aarch64_atomic_ops[i], lse_aarch64_atomic_ops[i]);
