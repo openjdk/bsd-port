@@ -2213,12 +2213,16 @@ size_t os::vm_min_address() {
 #ifdef __OpenBSD__
 // OpenBSD does not provide sleep functionality with nanosecond resolution, so we
 // try to approximate this with spinning combined with spin pause for sleeps
-// less then 20 ms
+// less then 1 ms. Below 1ms callers appear to tolerate the busy wait, however
+// callers usign 1ms or higher need to back off cpu usage or risk live lock or
+// very slow progress as a result of a busy loop. Test programs show all calls to
+// nanosleep < 20ms wait approximately 20ms wall time. There will be some
+// overwaiting in 1ms to 20ms rage but that is unavoidable on OpenBSD.
 void os::naked_short_nanosleep(jlong ns) {
   assert(ns > -1 && ns < NANOUNITS, "Un-interruptable sleep, short time use only");
 
-  // if >= 20 ms use nanosleep
-  if (ns >= 20 * NANOUNITS_PER_MILLIUNIT) {
+  // if >= 1 ms use nanosleep
+  if (ns >= 1 * NANOUNITS_PER_MILLIUNIT) {
     struct timespec req, rem;
     req.tv_sec = 0;
     req.tv_nsec = ns;
@@ -2231,7 +2235,7 @@ void os::naked_short_nanosleep(jlong ns) {
     return;
   }
 
-  // less then 20 ms need to use busy wait
+  // less then 1 ms need to use busy wait
   int64_t start = os::javaTimeNanos();
   do {
       SpinPause();
