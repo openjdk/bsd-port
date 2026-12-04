@@ -117,6 +117,9 @@ AC_DEFUN([FLAGS_SETUP_LDFLAGS_HELPER],
 
   if test "x$OPENJDK_TARGET_OS_ENV" = xbsd.openbsd; then
     OS_LDFLAGS="-Wl,-z,wxneeded -Wl,-z,nobtcfi"
+    if test "x$OPENJDK_TARGET_CPU" = "xx86_64"; then
+      OS_LDFLAGS_JVM_ONLY="-Wl,--no-execute-only"
+    fi
   fi
 
   # Setup debug level-dependent LDFLAGS
