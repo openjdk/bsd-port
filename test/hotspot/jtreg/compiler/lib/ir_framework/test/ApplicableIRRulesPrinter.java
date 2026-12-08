@@ -67,6 +67,7 @@ public class ApplicableIRRulesPrinter {
         // os.family
         "aix",
         "linux",
+        "bsd",
         "mac",
         "windows",
         // vm.simpleArch
@@ -356,6 +357,8 @@ public class ApplicableIRRulesPrinter {
             os = "aix";
         } else if (Platform.isLinux()) {
             os = "linux";
+        } else if (Platform.isBSD()) {
+            os = "bsd";
         } else if (Platform.isOSX()) {
             os = "mac";
         } else if (Platform.isWindows()) {
