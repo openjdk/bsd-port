@@ -442,7 +442,7 @@ int proc_pidpath(pid_t pid, char * pbuf, size_t plen) {
   }
 
   // Allocate space for args and get the arguments
-  char **argv = NEW_C_HEAP_ARRAY_RETURN_NULL(char*, length, mtInternal);
+  char **argv = (char**) NEW_C_HEAP_ARRAY_RETURN_NULL(char, length, mtInternal);
   if (argv == nullptr) {
     return -1;
   }
@@ -458,6 +458,7 @@ int proc_pidpath(pid_t pid, char * pbuf, size_t plen) {
   }
 
   strlcpy(pbuf, argv[0], plen);
+  FREE_C_HEAP_ARRAY(argv);
 
 #elif defined(__NetBSD__)
   int pmib[] = { CTL_KERN, KERN_PROC_ARGS, pid, KERN_PROC_PATHNAME };
