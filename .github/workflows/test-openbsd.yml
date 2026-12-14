@@ -201,7 +201,7 @@ jobs:
             export PKG_CACHE=$GITHUB_WORKSPACE/obsd-pkg-cache
             mkdir -p ${PKG_CACHE}
             export PKG_PATH="${PKG_CACHE}:https://cdn.openbsd.org/%m"
-            until pkg_add gtar-- zip unzip-- cups-libs bash ggrep gmake dwz libiconv harfbuzz jpeg lcms2 png giflib; do
+            until pkg_add gtar-- zip unzip-- cups-libs bash ggrep gmake dwz libiconv harfbuzz jpeg lcms2 png giflib gdb; do
               echo Retrying in 10 seconds; sleep 10;
             done
           run: >
@@ -249,7 +249,12 @@ jobs:
 
           if [[ -d build/run-test-prebuilt/test-support ]]; then
             cd build/run-test-prebuilt/test-support/
-            zip -r -9 "$GITHUB_WORKSPACE/results/test-support.zip" . -i *.jtr -i */hs_err*.log -i */replay*.log
+            zip -r -9 "$GITHUB_WORKSPACE/results/test-support.zip" . \
+              -i *.jtr -i */hs_err*.log -i */replay*.log \
+              -i */processes.html -i */processes.log \
+              -i */environment.html -i */environment.log \
+              -i */cores.html -i *.core \
+              -i */JavaThread.dump.*
             cd $GITHUB_WORKSPACE
           else
             echo '::warning ::Missing test-support directory'
