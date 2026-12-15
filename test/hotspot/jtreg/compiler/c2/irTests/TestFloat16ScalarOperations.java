@@ -765,11 +765,14 @@ public class TestFloat16ScalarOperations {
         // On Windows, both GCC and MSVC don't set __STDC_IEC_559__, so FMAs on constants are not folded.
         // On bsd, Clang does not define __STDC_IEC_559__, so FMAs on constants are not folded.
         applyIfPlatformAnd = {"windows", "false", "bsd", "false"})
-    @IR(failOn = {IRNode.ADD_HF, IRNode.SUB_HF, IRNode.MUL_HF, IRNode.DIV_HF, IRNode.SQRT_HF, IRNode.FMA_HF},
+    @IR(failOn = {IRNode.ADD_HF, IRNode.SUB_HF, IRNode.MUL_HF, IRNode.DIV_HF, IRNode.SQRT_HF},
+        applyIfCPUFeatureAnd = {"fphp", "true", "asimdhp", "true"},
+        applyIfPlatform = {"windows", "false", "bsd", "false"})
+    @IR(failOn = {IRNode.FMA_HF},
         applyIfCPUFeatureAnd = {"fphp", "true", "asimdhp", "true"},
         // On Windows, both GCC and MSVC don't set __STDC_IEC_559__, so FMAs on constants are not folded.
-        // On bsd, Clang does not define __STDC_IEC_559__, so FMAs on constants are not folded.
-        applyIfPlatformAnd = {"windows", "false", "bsd", "false"})
+        // On bsd and macOS, Apple Clang does not define __STDC_IEC_559__, so FMAs on constants are not folded.
+        applyIfPlatformAnd = {"windows", "false", "mac", "false", "bsd", "false"})
     @Warmup(10000)
     public void testRounding1() {
         dst[0] = float16ToRawShortBits(add(RANDOM1, RANDOM2));
