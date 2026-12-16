@@ -767,7 +767,7 @@ public class TestFloat16ScalarOperations {
         applyIfPlatformAnd = {"windows", "false", "bsd", "false"})
     @IR(failOn = {IRNode.ADD_HF, IRNode.SUB_HF, IRNode.MUL_HF, IRNode.DIV_HF, IRNode.SQRT_HF},
         applyIfCPUFeatureAnd = {"fphp", "true", "asimdhp", "true"},
-        applyIfPlatform = {"windows", "false", "bsd", "false"})
+        applyIfPlatformAnd = {"windows", "false", "bsd", "false"})
     @IR(failOn = {IRNode.FMA_HF},
         applyIfCPUFeatureAnd = {"fphp", "true", "asimdhp", "true"},
         // On Windows, both GCC and MSVC don't set __STDC_IEC_559__, so FMAs on constants are not folded.
