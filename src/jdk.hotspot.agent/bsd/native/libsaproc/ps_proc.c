@@ -70,13 +70,13 @@ static bool process_read_data(struct ps_prochandle* ph, uintptr_t addr, char *bu
   int rc = ptrace(PT_IO, ph->pid, (caddr_t) &piod, 0);
 
   if (rc < 0 || errno != 0) {
-    print_error("ptrace(PT_IO, ..) failed with errno = %d for %d bytes @ %lx, %d bytes read\n",
+    print_warning("ptrace(PT_IO, ..) failed with errno = %d for %d bytes @ %lx, %d bytes read\n",
         errno, size, addr, piod.piod_len);
     return false;
   }
 
   if (piod.piod_len < size) {
-    print_error("ptrace(PT_IO, ..) failed to read %d bytes @ %lx, %d bytes read\n",
+    print_warning("ptrace(PT_IO, ..) failed to read %d bytes @ %lx, %d bytes read\n",
         size, addr, piod.piod_len);
     return false;
   }
@@ -95,7 +95,7 @@ static bool process_get_lwp_regs(struct ps_prochandle* ph, lwpid_t lwpid, struct
   // we have already attached to all thread 'pid's, just use ptrace call
   // to get regset now. Note that we don't cache regset upfront for processes.
  if (ptrace(PT_GETREGS, lwpid, (caddr_t) user, 0) < 0) {
-   print_error("ptrace(PTRACE_GETREGS, ...) failed for lwp %d (%d)\n", lwpid, ph->pid);
+   print_warning("ptrace(PTRACE_GETREGS, ...) failed for lwp %d (%d)\n", lwpid, ph->pid);
    return false;
  }
  return true;
@@ -112,7 +112,7 @@ static bool process_get_lwp_info(struct ps_prochandle *ph, lwpid_t lwp_id, void 
 static bool ptrace_continue(pid_t pid, int signal) {
   // pass the signal to the process so we don't swallow it
   if (ptrace(PT_CONTINUE, pid, NULL, signal) < 0) {
-    print_error("ptrace(PTRACE_CONT, ..) failed for %d\n", pid);
+    print_warning("ptrace(PTRACE_CONT, ..) failed for %d\n", pid);
     return false;
   }
   return true;
@@ -150,7 +150,7 @@ static attach_state_t ptrace_waitpid(pid_t pid) {
           continue;
           break;
         case ECHILD:
-          print_error("waitpid() failed. Child process pid (%d) does not exist \n", pid);
+          print_debug("waitpid() failed. Child process pid (%d) does not exist \n", pid);
           return ATTACH_THREAD_DEAD;
         case EINVAL:
           print_error("waitpid() failed. Invalid options argument.\n");
@@ -201,7 +201,7 @@ static attach_state_t ptrace_attach(pid_t pid, char* err_buf, size_t err_buf_len
   } else {
     attach_state_t wait_ret = ptrace_waitpid(pid);
     if (wait_ret == ATTACH_THREAD_DEAD) {
-      print_debug("Thread with pid %d does not exist\n", pid);
+      print_warning("Thread with pid %d does not exist\n", pid);
     }
     return wait_ret;
   }
@@ -223,7 +223,7 @@ static bool read_lib_info(struct ps_prochandle* ph) {
 
   freep = kinfo_getvmmap(ph->pid, &cnt);
   if (freep == NULL) {
-      print_error("can't get vm map for pid\n", ph->pid);
+      print_error("can't get vm map for pid %d\n", ph->pid);
       return false;
   }
 
@@ -311,7 +311,7 @@ static bool read_lib_info(struct ps_prochandle* ph) {
 // detach a given pid
 static bool ptrace_detach(pid_t pid) {
   if (pid && ptrace(PT_DETACH, pid, (caddr_t)1, 0) < 0) {
-    print_error("ptrace(PTRACE_DETACH, ..) failed for %d\n", pid);
+    print_debug("ptrace(PTRACE_DETACH, ..) failed for %d\n", pid);
     return false;
   } else {
     return true;
