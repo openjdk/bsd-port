@@ -1446,40 +1446,6 @@ int os::get_loaded_modules_info(os::LoadedModulesCallbackFunc callback, void *pa
 #ifdef __FreeBSD__
   struct loaded_modules_info_param callback_param = {callback, param};
   return dl_iterate_phdr(&dl_iterate_callback, &callback_param);
-#elif defined(RTLD_DI_LINKMAP)
-  Dl_info dli;
-  void *handle;
-  Link_map *map;
-  Link_map *p;
-
-  if (dladdr(CAST_FROM_FN_PTR(void *, os::print_dll_info), &dli) == 0 ||
-      dli.dli_fname == nullptr) {
-    return 1;
-  }
-  handle = dlopen(dli.dli_fname, RTLD_LAZY);
-  if (handle == nullptr) {
-    return 1;
-  }
-  dlinfo(handle, RTLD_DI_LINKMAP, &map);
-  if (map == nullptr) {
-    dlclose(handle);
-    return 1;
-  }
-
-  while (map->l_prev != nullptr)
-    map = map->l_prev;
-
-  while (map != nullptr) {
-    // Value for top_address is returned as 0 since we don't have any information about module size
-    if (callback(map->l_name, (address)map->l_addr, (address)0, param)) {
-      dlclose(handle);
-      return 1;
-    }
-    map = map->l_next;
-  }
-
-  dlclose(handle);
-  return 0;
 #elif defined(__APPLE__)
   for (uint32_t i = 1; i < _dyld_image_count(); i++) {
     // Value for top_address is returned as 0 since we don't have any information about module size
