@@ -1385,24 +1385,8 @@ void os::print_dll_info(outputStream *st) {
   }
 }
 
-#if defined(__OpenBSD__)
+#ifdef _BSDONLY_SOURCE
 struct iterate_data {
-  os::LoadedModulesCallbackFunc callback;
-  void *param;
-};
-
-static int iter_callback(struct dl_phdr_info *info, size_t size, void* d) {
-  struct iterate_data *data = (struct iterate_data *)d;
-
-  if(data->callback(info->dlpi_name, (address)info->dlpi_addr, (address)nullptr, data->param))
-    return 1;
-
-  return 0;
-}
-#endif
-
-#ifdef __FreeBSD__
-struct loaded_modules_info_param {
   os::LoadedModulesCallbackFunc callback;
   void *param;
 };
@@ -1418,7 +1402,7 @@ static int dl_iterate_callback(struct dl_phdr_info *info, size_t size, void *dat
     return 0;
   }
 
-  struct loaded_modules_info_param *callback_param = reinterpret_cast<struct loaded_modules_info_param *>(data);
+  struct iterate_data *callback_param = reinterpret_cast<struct iterate_data *>(data);
   address base = nullptr;
   address top = nullptr;
   for (int idx = 0; idx < info->dlpi_phnum; idx++) {
@@ -1443,10 +1427,7 @@ static int dl_iterate_callback(struct dl_phdr_info *info, size_t size, void *dat
 #endif
 
 int os::get_loaded_modules_info(os::LoadedModulesCallbackFunc callback, void *param) {
-#ifdef __FreeBSD__
-  struct loaded_modules_info_param callback_param = {callback, param};
-  return dl_iterate_phdr(&dl_iterate_callback, &callback_param);
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
   for (uint32_t i = 1; i < _dyld_image_count(); i++) {
     // Value for top_address is returned as 0 since we don't have any information about module size
     if (callback(_dyld_get_image_name(i), (address)_dyld_get_image_header(i), nullptr, param)) {
@@ -1454,10 +1435,9 @@ int os::get_loaded_modules_info(os::LoadedModulesCallbackFunc callback, void *pa
     }
   }
   return 0;
-#elif defined(__OpenBSD__)
+#elif defined(_BSDONLY_SOURCE)
   struct iterate_data data = { callback, param };
-
-  return dl_iterate_phdr(iter_callback, &data);
+  return dl_iterate_phdr(dl_iterate_callback, &data);
 #else
   return 1;
 #endif
