@@ -144,10 +144,13 @@ class BsdCDebugger implements CDebugger {
   }
 
   public boolean canDemangle() {
-    return true;
+    return !isDarwin;
   }
 
   public String demangle(String sym) {
+    if (isDarwin) {
+      throw new UnsupportedOperationException();
+    }
     return dbg.demangle(sym);
   }
 }
