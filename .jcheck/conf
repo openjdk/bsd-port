@@ -2,7 +2,7 @@
 project=bsd-port
 repository=bsd-port
 jbs=jdk
-version=28
+version=29
 
 [checks]
 error=author,committer,reviewers,executable,symlink,whitespace
