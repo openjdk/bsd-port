@@ -103,7 +103,7 @@ WXMode DefaultWXWriteMode;
 
 #ifdef __FreeBSD__
 # define context_x  uc_mcontext.mc_gpregs.gp_x
-# define context_fp context_x[REG_FP]
+# define context_fp uc_mcontext.mc_gpregs.gp_x[29]
 # define context_lr uc_mcontext.mc_gpregs.gp_lr
 # define context_sp uc_mcontext.mc_gpregs.gp_sp
 # define context_pc uc_mcontext.mc_gpregs.gp_elr
@@ -119,7 +119,7 @@ WXMode DefaultWXWriteMode;
 
 #ifdef __OpenBSD__
 # define context_x  sc_x
-# define context_fp sc_x[REG_FP]
+# define context_fp sc_x[29]
 # define context_lr sc_lr
 # define context_sp sc_sp
 # define context_pc sc_elr
@@ -338,7 +338,7 @@ bool PosixSignals::pd_hotspot_signal_handler(int sig, siginfo_t* info,
         }
       } else if (sig == SIGILL && nativeInstruction_at(pc)->is_stop()) {
         // A pointer to the message will have been placed in r0
-        const char *detail_msg = (const char *)(uc->uc_mcontext->DU3_PREFIX(ss,x[0]));
+        const char *detail_msg = (const char *)uc->context_x[0];
         const char *msg = "stop";
         if (TraceTraps) {
           tty->print_cr("trap: %s: (SIGILL)", msg);
@@ -463,7 +463,9 @@ void os::print_context(outputStream *st, const void *context) {
   st->print("  sp=" INTPTR_FORMAT, (intptr_t)uc->context_sp);
   st->cr();
   st->print(  "pc=" INTPTR_FORMAT,  (intptr_t)uc->context_pc);
+#ifdef __APPLE__
   st->print(" cpsr=" INTPTR_FORMAT, (intptr_t)uc->context_cpsr);
+#endif
   st->cr();
 }
 
