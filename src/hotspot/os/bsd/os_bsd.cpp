@@ -1584,26 +1584,37 @@ void os::get_summary_cpu_info(char* buf, size_t buflen) {
 #endif // __APPLE__
 }
 
-#ifdef __FreeBSD__
-static void get_swap_info(int *total_pages, int *used_pages) {
-  struct xswdev xsw;
-  size_t mibsize, size;
-  int mib[16];
-  int n, total = 0, used = 0;
-
-  mibsize = sizeof(mib) / sizeof(mib[0]);
-  if (sysctlnametomib("vm.swap_info", mib, &mibsize) != -1) {
-    for (n = 0; ; n++) {
-      mib[mibsize] = n;
-      size = sizeof(xsw);
-      if (sysctl(mib, mibsize + 1, &xsw, &size, nullptr, 0) == -1)
-        break;
-      total += xsw.xsw_nblks;
-      used += xsw.xsw_used;
+#if defined(__APPLE__)
+static void get_swap_info(uint64_t *total, uint64_t *avail) {
+  xsw_usage swap_usage;
+  size_t size = sizeof(swap_usage);
+  if((sysctlbyname("vm.swapusage", &swap_usage, &size, nullptr, 0) == 0) || (errno == ENOMEM)) {
+    if (size >= offset_of(xsw_usage, xsu_used)) {
+      *total = swap_usage.xsu_total;
+      *avail = swap_usage.xsu_avail;
     }
   }
-  *total_pages = total;
-  *used_pages = used;
+}
+#elif defined(__FreeBSD__)
+static void get_swap_info(uint64_t *total, uint64_t *avail) {
+  int mib[16];
+  uint64_t total_pages = 0, used_pages = 0;
+
+  size_t mibsize = sizeof(mib) / sizeof(mib[0]);
+  if (sysctlnametomib("vm.swap_info", mib, &mibsize) != -1) {
+    for (int n = 0; ; n++) {
+      struct xswdev xsw;
+      size_t size = sizeof(xsw);
+      mib[mibsize] = n;
+      if (sysctl(mib, mibsize + 1, &xsw, &size, nullptr, 0) == -1) {
+        break;
+      }
+      total_pages += xsw.xsw_nblks;
+      used_pages += xsw.xsw_used;
+    }
+  }
+  *total = total_pages * os::vm_page_size();
+  *avail = (total_pages - used_pages) * os::vm_page_size();
 }
 #endif
 
@@ -1618,26 +1629,15 @@ void os::print_memory_info(outputStream* st) {
   st->print("(" PHYS_MEM_TYPE_FORMAT "k free)",
             avail_mem >> 10);
 
-#ifdef __APPLE__
-  xsw_usage swap_usage;
-  size_t size = sizeof(swap_usage);
-  if((sysctlbyname("vm.swapusage", &swap_usage, &size, nullptr, 0) == 0) || (errno == ENOMEM)) {
-    if (size >= offset_of(xsw_usage, xsu_used)) {
-      st->print(", swap " UINT64_FORMAT "k",
-                ((julong) swap_usage.xsu_total) >> 10);
-      st->print("(" UINT64_FORMAT "k free)",
-                ((julong) swap_usage.xsu_avail) >> 10);
-    }
-  }
-
-#elif defined(__FreeBSD__)
-  int total, used;
-  get_swap_info(&total, &used);
+#if defined(__APPLE__) || defined(__FreeBSD__)
+  uint64_t total = 0, avail = 0;
+  get_swap_info(&total, &avail);
   st->print(", swap " UINT64_FORMAT "k",
-            (((uint64_t) total) * ((uint64_t) os::vm_page_size())) >> 10);
+            ((julong) total) >> 10);
   st->print("(" UINT64_FORMAT "k free)",
-            (((uint64_t) (total - used)) * ((uint64_t) os::vm_page_size())) >> 10);
+            ((julong) avail) >> 10);
 #endif
+
   st->cr();
 }
 
